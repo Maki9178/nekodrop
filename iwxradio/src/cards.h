@@ -23,6 +23,7 @@ struct CardInfo {
   bool low_latency_xtal = false;
   bool imr = false;       /* IWX_PRPH_SCRATCH_IMR_DEBUG_EN (Linux's *_imr_trans_cfg) */
   bool ax201_sof_hr2 = false;
+  bool ax201_51f1_hr2_diag = false; /* Read-only bring-up diagnostics for 8086:51F1&SUBSYS_00748086 HR2 */
   bool tested = false;    /* run on real hardware by the project */
   /* BE201 only: the firmware refuses the client's first LINK_CONFIG while the
    * AWDL listener's MAC 0 exists, so this card creates PHY 0 at start-up and
@@ -51,6 +52,12 @@ constexpr bool rf_cdb(uint32_t rf_id) { return (rf_id >> 28) & 1; }
 
 constexpr bool is_ax201_sof_hr2(uint16_t device, uint32_t subsystem_id, uint32_t hw_rev, uint32_t rf_id) {
   return device == 0x7AF0 && subsystem_id == 0x00748086 && mac_type(hw_rev) == 0x43 &&
+         rf_type(rf_id) == 0x10A && !rf_cdb(rf_id);
+}
+
+constexpr bool is_ax201_51f1_hr2_diag(uint16_t device, uint32_t subsystem_id, uint32_t hw_rev, uint32_t rf_id) {
+  return device == 0x51F1 && subsystem_id == 0x00748086 &&
+         (mac_type(hw_rev) == 0x37 || mac_type(hw_rev) == 0x43) &&
          rf_type(rf_id) == 0x10A && !rf_cdb(rf_id);
 }
 
@@ -143,6 +150,7 @@ inline CardInfo select(uint16_t device, uint32_t hw_rev, uint32_t rf_id, uint32_
     } else if (hr) {
       c.firmware = "iwlwifi-so-a0-hr-b0-68.ucode";
       c.ax201_sof_hr2 = is_ax201_sof_hr2(device, subsystem_id, hw_rev, rf_id);
+      c.ax201_51f1_hr2_diag = is_ax201_51f1_hr2_diag(device, subsystem_id, hw_rev, rf_id);
       c.tested = c.ax201_sof_hr2;
       c.name = c.ax201_sof_hr2 ? "Intel(R) Wi-Fi 6 AX201 (SoF/HR2)" : "Intel(R) Wi-Fi 6 AX203/AX201 (So)";
     } else if (jf) {

@@ -54,6 +54,15 @@ int main(int argc, char **argv) {
   static_assert(!cards::is_ax201_sof_hr2(0x7AF0, 0x00748086, 0x430, 0x1010a100));
   static_assert(!cards::is_ax201_sof_hr2(0x7AF0, 0x00908086, 0x430, 0x0010a100));
   static_assert(!cards::is_ax201_sof_hr2(0x43F0, 0x00748086, 0x354, 0x0010a100));
+  static_assert(cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00748086, 0x370, 0x0010a100));
+  static_assert(cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00748086, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x7AF0, 0x00748086, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x7A70, 0x00748086, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00908086, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00741028, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00748086, 0x430, 0x0010d000));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00748086, 0x430, 0x1010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00748086, 0x440, 0x0010a100));
   static_assert(iwx_soc_ltr_flags(cards::kLtr200, true, 2) == 0x04);
   static_assert(iwx_soc_ltr_flags(cards::kLtr200, true, 1) == 0);
   static_assert(iwx_soc_ltr_flags(cards::kLtr200, true, IWX_FW_CMD_VER_UNKNOWN) == 0);
@@ -300,6 +309,32 @@ int main(int argc, char **argv) {
     const CardInfo c = cards::select(0x7A70, 0x370, 0x0010d000);
     if (!c.known || !c.integrated || !c.imr || !c.low_latency_xtal || c.xtal_latency != 12000) {
       std::printf("FAIL the 7A70 AX211 lost its IMR / long-latency parameters\n");
+      failures++;
+    }
+  }
+  {
+    /* 8086:51F1&SUBSYS_00748086 HR2 keeps IMR / long-latency parameters and enables read-only diagnostics
+     * without affecting AX211 (GF), AX411 (GF4), or other 51F1 subsystems. */
+    for (const uint32_t rev : {0x370u, 0x430u}) {
+      const CardInfo c = cards::select(0x51F1, rev, 0x0010a100, 0x00748086);
+      if (!c.known || c.firmware != "iwlwifi-so-a0-hr-b0-68.ucode" || !c.pnvm.empty() ||
+          !c.ax210 || !c.integrated || !c.imr || !c.low_latency_xtal ||
+          c.xtal_latency != 12000 || c.ltr_delay != cards::kLtr2500 ||
+          c.ax201_sof_hr2 || c.tested || !c.ax201_51f1_hr2_diag) {
+        std::printf("FAIL 51F1:00748086 HR2 (rev 0x%x) selection or transport parameters\n", rev);
+        failures++;
+      }
+    }
+    const CardInfo gf = cards::select(0x51F1, 0x370, 0x0010d000, 0x00908086);
+    const CardInfo gf4 = cards::select(0x51F1, 0x370, 0x1010d000, 0x00908086);
+    const CardInfo other_hr = cards::select(0x51F1, 0x430, 0x0010a100, 0x00741028);
+    if (!gf.known || gf.firmware != "iwlwifi-so-a0-gf-a0-68.ucode" ||
+        gf.pnvm != "iwlwifi-so-a0-gf-a0.pnvm" || gf.ax201_51f1_hr2_diag ||
+        !gf4.known || gf4.firmware != "iwlwifi-so-a0-gf4-a0-68.ucode" ||
+        gf4.pnvm != "iwlwifi-so-a0-gf4-a0.pnvm" || gf4.ax201_51f1_hr2_diag ||
+        !other_hr.known || other_hr.firmware != "iwlwifi-so-a0-hr-b0-68.ucode" ||
+        other_hr.ax201_51f1_hr2_diag) {
+      std::printf("FAIL 51F1 AX211/AX411 or non-00748086 HR2 isolation\n");
       failures++;
     }
   }

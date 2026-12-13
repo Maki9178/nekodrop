@@ -328,6 +328,16 @@ bool IwxDevice::identify(std::string &error) {
        (_integrated ? ", integrated)" : ", discrete)") + ", firmware " + _fw_name +
        (_card.pnvm.empty() ? "" : " + " + _card.pnvm) +
        (_card.tested ? "" : "; this card has not been tested with nekodrop"));
+  if (_card.ax201_51f1_hr2_diag) {
+    _log("51F1/HR2 diag: mac_type " + hex(cards::mac_type(_hw_rev)) +
+         " mac_step " + std::to_string(cards::mac_step(_hw_rev)) +
+         " rf_type " + hex(cards::rf_type(_hw_rf_id)) +
+         " rf_cdb " + std::to_string(cards::rf_cdb(_hw_rf_id) ? 1 : 0) +
+         " xtal_latency " + std::to_string(_card.xtal_latency) +
+         " ltr_delay " + std::to_string(_card.ltr_delay) +
+         " low_latency_xtal " + std::to_string(_card.low_latency_xtal ? 1 : 0) +
+         " imr " + std::to_string(_card.imr ? 1 : 0));
+  }
   return true;
 }
 
@@ -1287,6 +1297,15 @@ bool IwxDevice::run_init_sequence(std::string &error) {
       const uint8_t scan_ver = cmd_version(IWX_LONG_GROUP, IWX_SCAN_REQ_UMAC);
       if (scan_ver != IWX_FW_CMD_VER_UNKNOWN && scan_ver >= 2 && _card.low_latency_xtal)
         flags |= IWX_SOC_CONFIG_CMD_FLAGS_LOW_LATENCY;
+    }
+    if (_card.ax201_51f1_hr2_diag) {
+      const uint8_t diag_soc_ver = cmd_version(IWX_SYSTEM_GROUP, IWX_SOC_CONFIGURATION_CMD);
+      _log("51F1/HR2 diag: SOC_CONFIGURATION v" + std::to_string(diag_soc_ver) +
+           ", sent flags " + hex(flags) +
+           ", ltr_delay " + std::to_string(_card.ltr_delay) +
+           ", xtal_latency " + std::to_string(_card.xtal_latency) +
+           ", low_latency_xtal " + std::to_string(_card.low_latency_xtal ? 1 : 0) +
+           ", imr " + std::to_string(_card.imr ? 1 : 0));
     }
     soc.flags = htole32(flags);
     soc.latency = htole32(_card.xtal_latency);
@@ -3511,8 +3530,9 @@ int IwxDevice::transmit_on(TxRing &ring, const uint8_t *frame, size_t len, const
   if (!hdrlen || len - hdrlen > kTxPayloadSlot || hdrlen > 64) return -1;
   if (ring.queued >= ring.count - 2) {
     if (&ring == &_dataq) {
-      if (++_tx_stats.dropped_full == 1 && _card.ax201_sof_hr2) {
-        _log("SoF/HR2: AWDL TX ring full on channel " + std::to_string(_channel) + " at " + std::to_string(_width) +
+      if (++_tx_stats.dropped_full == 1 && (_card.ax201_sof_hr2 || _card.ax201_51f1_hr2_diag)) {
+        _log(std::string(_card.ax201_51f1_hr2_diag ? "51F1/HR2 diag: " : "SoF/HR2: ") +
+             "AWDL TX ring full on channel " + std::to_string(_channel) + " at " + std::to_string(_width) +
              " MHz; queue " + std::to_string(ring.qid) + ", queued " + std::to_string(ring.queued) + "/" +
              std::to_string(ring.count) + ", write " + std::to_string(ring.cur) + ", tail " + std::to_string(ring.tail) +
              ", reclaimed " + std::to_string(_tx_stats.completed));
