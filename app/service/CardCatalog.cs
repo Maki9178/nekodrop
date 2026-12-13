@@ -283,7 +283,7 @@ public static class CardCatalog
     internal static readonly AdapterProfile Ax201SofHr51F1 = Intel("51F1", "AX201 (SoF/HR2)");
 
     internal static bool IsAx201SofHr(AdapterProfile? profile) =>
-        profile == Ax201SofHr || profile == Ax201SofHr7A70;
+        profile == Ax201SofHr || profile == Ax201SofHr7A70 || profile == Ax201SofHr51F1;
 
     internal static bool IsAx201SofHr51F1(AdapterProfile? profile) =>
         profile == Ax201SofHr51F1;
@@ -573,7 +573,7 @@ public static class CardCatalog
         const string sofHr51F1Id = @"PCI\VEN_8086&DEV_51F1&SUBSYS_00748086";
         var sofHr51F1 = MatchActive(sofHr51F1Id + @"&REV_01\3&11583659&0&A3");
         Check(sofHr51F1 == Ax201SofHr51F1 && sofHr51F1?.DeviceId == "51F1" &&
-              sofHr51F1?.FamilyName == "AX201 (SoF/HR2)" && IsAx201SofHr51F1(sofHr51F1) &&
+              sofHr51F1?.FamilyName == "AX201 (SoF/HR2)" && IsAx201SofHr51F1(sofHr51F1) && IsAx201SofHr(sofHr51F1) &&
               MatchActive(sofHr51F1Id.ToLowerInvariant()) == sofHr51F1 && MatchActive(sofHr51F1Id + @"\3&1") == sofHr51F1,
               "51F1:00748086 SoF/HR2 variant not identified");
         foreach (var other in new[] { @"PCI\VEN_8086&DEV_51F1", sofHr51F1Id + "0", sofHr51F1Id.Replace("00748086", "00908086"),
@@ -643,7 +643,7 @@ public static class CardCatalog
         static bool SameLaunch(RadioLaunch got, string exe, params string[] args) =>
             got.ExeName == exe && got.Args.SequenceEqual(args);
 
-        foreach (var (variant, variantId, devId) in new[] { (sofHr, sofHrId, "7AF0"), (sofHr7A70, sofHr7A70Id, "7A70") })
+        foreach (var (variant, variantId, devId) in new[] { (sofHr, sofHrId, "7AF0"), (sofHr7A70, sofHr7A70Id, "7A70"), (sofHr51F1, sofHr51F1Id, "51F1") })
         {
             if (variant is null) { fail.Add($"SoF/HR2 ({devId}) missing"); continue; }
             Check(variant.DeviceId == devId && IsAx201SofHr(variant) &&

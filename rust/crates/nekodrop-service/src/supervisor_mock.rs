@@ -886,8 +886,78 @@ fn ax201_sof_7a70_adaptive_width() {
     assert_eq!(s_false.lock().config.ax201_sof_narrow_149, Some(false));
     assert_eq!(width_of(&h_false), "80");
 }
+/// AX201 SoF/HR2 (8086:51F1&SUBSYS_00748086) defaults conservatively to 20 MHz on
+/// 5 GHz when unset, allows explicit opt-out to 80 MHz without stall override, and
+/// leaves generic 51F1 cards (AX211/AX411) on 80 MHz.
+#[cfg_attr(test, test)]
+fn ax201_sof_51f1_conservative_width() {
+    let width_of = |h: &MockHardwareBackend| {
+        h.state()
+            .last_launch
+            .as_ref()
+            .unwrap()
+            .args
+            .windows(2)
+            .find(|w| w[0] == "--width")
+            .unwrap()[1]
+            .clone()
+    };
+
+    let t = Instant::now();
+
+    // a. 51F1:00748086 with None defaults conservatively to 20 MHz on channel 149
+    let cfg_51f1 = ServiceConfig {
+        start_channel: 149,
+        ..Default::default()
+    };
+    let h_51f1 = Arc::new(MockHardwareBackend::with_profile(
+        crate::card_catalog::ax201_sof_hr_51f1_profile(),
+    ));
+    let s_51f1 = Supervisor::with_backend(cfg_51f1, &RadioPluginHost::default(), h_51f1.clone());
+    s_51f1.boot();
+    s_51f1.tick(t);
+    assert_eq!(width_of(&h_51f1), "20");
+    assert_eq!(s_51f1.lock().config.ax201_sof_narrow_149, None);
+
+    // b. Explicit Some(false) on 51F1:00748086 launches at 80 MHz and is not overridden on stall
+    let cfg_false = ServiceConfig {
+        start_channel: 149,
+        ax201_sof_narrow_149: Some(false),
+        ..Default::default()
+    };
+    let h_false = Arc::new(MockHardwareBackend::with_profile(
+        crate::card_catalog::ax201_sof_hr_51f1_profile(),
+    ));
+    let s_false = Supervisor::with_backend(cfg_false, &RadioPluginHost::default(), h_false.clone());
+    s_false.boot();
+    s_false.tick(t);
+    h_false.line(r#"{"v":1,"event":"ready","channel":149}"#);
+    s_false.tick(t);
+    assert_eq!(width_of(&h_false), "80");
+    h_false.line("tx: 50 submitted, 0 done, 0 failed");
+    s_false.tick(t + sec(1));
+    h_false.line("tx: 50 submitted, 0 done, 0 failed");
+    s_false.tick(t + sec(17));
+    assert_eq!(s_false.lock().config.ax201_sof_narrow_149, Some(false));
+    assert_eq!(width_of(&h_false), "80");
+
+    // c. Generic 51F1 (AX211/AX411) stays at 80 MHz
+    let cfg_generic = ServiceConfig {
+        start_channel: 149,
+        ..Default::default()
+    };
+    let h_generic = Arc::new(MockHardwareBackend::with_profile(
+        crate::card_catalog::match_active(r"PCI\VEN_8086&DEV_51F1").unwrap(),
+    ));
+    let s_generic =
+        Supervisor::with_backend(cfg_generic, &RadioPluginHost::default(), h_generic.clone());
+    s_generic.boot();
+    s_generic.tick(t);
+    assert_eq!(width_of(&h_generic), "80");
+}
 pub fn selftest() {
     ax201_sof_7a70_adaptive_width();
+    ax201_sof_51f1_conservative_width();
     sleep_and_wake();
     sleep_wipes_the_card();
     concurrent();

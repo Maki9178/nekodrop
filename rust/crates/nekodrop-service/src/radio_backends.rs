@@ -597,7 +597,8 @@ pub fn build_radio_launch(start: &RadioStart) -> RadioLaunch {
 mod tests {
     use super::*;
     use crate::card_catalog::{
-        ax201_sof_hr_7a70_profile, ax201_sof_hr_profile, ax211_bz_profile, builtin_profiles,
+        ax201_sof_hr_51f1_profile, ax201_sof_hr_7a70_profile, ax201_sof_hr_profile,
+        ax211_bz_profile, builtin_profiles,
         manual_profile, match_active, profiles_from_radio_plugin, RadioBusKind,
     };
     use nekodrop_contracts::radio_manifest::RadioPluginManifest;
@@ -824,10 +825,11 @@ mod tests {
             &["149", "--width", "80", "--tx-window", "64", "--aggregate", "--he80"],
         );
 
-        // AX201 SoF/HR2 (both 7AF0 and 7A70) ch 149 20 MHz narrowing
+        // AX201 SoF/HR2 (7AF0, 7A70, and 51F1) ch 149 20 MHz narrowing
         for (variant, dev) in [
             (ax201_sof_hr_profile(), "7AF0"),
             (ax201_sof_hr_7a70_profile(), "7A70"),
+            (ax201_sof_hr_51f1_profile(), "51F1"),
         ] {
             let narrow = plan(variant.clone(), 149, "CN", None, true, false, false, false, true, true);
             assert_eq!(narrow.awdl_he80_override, Some(false));

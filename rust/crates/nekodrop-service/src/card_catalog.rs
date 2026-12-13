@@ -400,9 +400,11 @@ pub fn is_be211(profile: &AdapterProfile) -> bool {
     profile.vendor_id == "8086" && profile.device_id == "E440" && *profile != ax211_sc_profile()
 }
 
-/// Whether `profile` is one of the AX201 SoF/HR2 variants (`7AF0` or `7A70` `SUBSYS_00748086`).
+/// Whether `profile` is one of the AX201 SoF/HR2 variants (`7AF0`, `7A70`, or `51F1` `SUBSYS_00748086`).
 pub fn is_ax201_sof_hr(profile: &AdapterProfile) -> bool {
-    *profile == ax201_sof_hr_profile() || *profile == ax201_sof_hr_7a70_profile()
+    *profile == ax201_sof_hr_profile()
+        || *profile == ax201_sof_hr_7a70_profile()
+        || *profile == ax201_sof_hr_51f1_profile()
 }
 
 /// Whether `profile` is specifically the `8086:7A70&SUBSYS_00748086` SoF/HR2 variant.
@@ -1171,6 +1173,7 @@ mod tests {
         let rev = match_active(&format!(r"{base}&REV_01\3&11583659&0&A3")).unwrap();
         assert_eq!(rev, expected);
         assert!(is_ax201_sof_hr_51f1(&rev));
+        assert!(is_ax201_sof_hr(&rev));
         assert_eq!(rev.device_id, "51F1");
         assert_eq!(rev.family_name, "AX201 (SoF/HR2)");
         assert_eq!(match_active(&base.to_ascii_lowercase()), Some(expected.clone()));
