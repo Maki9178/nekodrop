@@ -27,6 +27,7 @@ const MTK_RADIO_PROVIDERS: &[&str] = &["MediaTek", "AMD"];
 
 const AX201_SOF_HR_ID: &str = r"PCI\VEN_8086&DEV_7AF0&SUBSYS_00748086";
 const AX201_SOF_HR_7A70_ID: &str = r"PCI\VEN_8086&DEV_7A70&SUBSYS_00748086";
+const AX201_SOF_HR_51F1_ID: &str = r"PCI\VEN_8086&DEV_51F1&SUBSYS_00748086";
 const E440_GF_SUBSYS_ID: &str = r"PCI\VEN_8086&DEV_E440&SUBSYS_00948086";
 /// 8086:A840 on these subsystems is an AX211 (GF radio), not a BE201 (Intel's netwtw6e.inf, #383).
 const AX211_BZ_SUBSYS_IDS: [&str; 4] = [
@@ -362,6 +363,16 @@ pub fn ax201_sof_hr_profile() -> AdapterProfile {
 /// AX201 SoF/HR2 subsystem variant on `8086:7A70&SUBSYS_00748086`.
 pub fn ax201_sof_hr_7a70_profile() -> AdapterProfile {
     intel("7A70", "AX201 (SoF/HR2)")
+}
+
+/// AX201 SoF/HR2 subsystem variant on `8086:51F1&SUBSYS_00748086`.
+pub fn ax201_sof_hr_51f1_profile() -> AdapterProfile {
+    intel("51F1", "AX201 (SoF/HR2)")
+}
+
+/// Whether `profile` is specifically the `8086:51F1&SUBSYS_00748086` SoF/HR2 variant.
+pub fn is_ax201_sof_hr_51f1(profile: &AdapterProfile) -> bool {
+    *profile == ax201_sof_hr_51f1_profile()
 }
 
 /// AX211 (GF radio) sharing `8086:A840` with BE201 on subsystems `009[048C]8086` (#383).
@@ -717,6 +728,9 @@ pub fn classify_instance_id_with_plugins(
         }
         if matches_prefix_id(instance_id, AX201_SOF_HR_7A70_ID) {
             return Some(ax201_sof_hr_7a70_profile());
+        }
+        if matches_prefix_id(instance_id, AX201_SOF_HR_51F1_ID) {
+            return Some(ax201_sof_hr_51f1_profile());
         }
         if AX211_BZ_SUBSYS_IDS
             .iter()
@@ -1147,6 +1161,33 @@ mod tests {
                 assert!(!is_ax201_sof_hr(&matched), "misclassified {other} as SoF/HR2");
                 assert_eq!(matched.capabilities, AdapterCapabilities::INTEL_DEFAULT);
             }
+        }
+    }
+
+    #[test]
+    fn identifies_ax201_sof_hr_51f1() {
+        let base = r"PCI\VEN_8086&DEV_51F1&SUBSYS_00748086";
+        let expected = ax201_sof_hr_51f1_profile();
+        let rev = match_active(&format!(r"{base}&REV_01\3&11583659&0&A3")).unwrap();
+        assert_eq!(rev, expected);
+        assert!(is_ax201_sof_hr_51f1(&rev));
+        assert_eq!(rev.device_id, "51F1");
+        assert_eq!(rev.family_name, "AX201 (SoF/HR2)");
+        assert_eq!(match_active(&base.to_ascii_lowercase()), Some(expected.clone()));
+        assert_eq!(match_active(&format!(r"{base}\3&1")), Some(expected));
+
+        for other in [
+            r"PCI\VEN_8086&DEV_51F1".to_string(),
+            format!(r"{base}0"),
+            base.replace("00748086", "00908086"),
+            base.replace("00748086", "00741028"),
+            r"PCI\VEN_8086&DEV_51F1\SUBSYS_00748086".to_string(),
+        ] {
+            let matched = match_active(&other).unwrap();
+            assert!(!is_ax201_sof_hr_51f1(&matched), "misclassified {other} as 51F1 SoF/HR2");
+            assert!(!is_ax201_sof_hr(&matched), "misclassified {other} as SoF/HR2");
+            assert_eq!(matched.family_name, "AX210 / AX211 / AX411");
+            assert_eq!(matched.capabilities, AdapterCapabilities::INTEL_DEFAULT);
         }
     }
 

@@ -277,11 +277,16 @@ public static class CardCatalog
 
     const string Ax201SofHrId = @"PCI\VEN_8086&DEV_7AF0&SUBSYS_00748086";
     const string Ax201SofHr7A70Id = @"PCI\VEN_8086&DEV_7A70&SUBSYS_00748086";
+    const string Ax201SofHr51F1Id = @"PCI\VEN_8086&DEV_51F1&SUBSYS_00748086";
     internal static readonly AdapterProfile Ax201SofHr = Intel("7AF0", "AX201 (SoF/HR2)");
     internal static readonly AdapterProfile Ax201SofHr7A70 = Intel("7A70", "AX201 (SoF/HR2)");
+    internal static readonly AdapterProfile Ax201SofHr51F1 = Intel("51F1", "AX201 (SoF/HR2)");
 
     internal static bool IsAx201SofHr(AdapterProfile? profile) =>
         profile == Ax201SofHr || profile == Ax201SofHr7A70;
+
+    internal static bool IsAx201SofHr51F1(AdapterProfile? profile) =>
+        profile == Ax201SofHr51F1;
 
     static bool MatchesPrefixId(string instanceId, string prefix) =>
         instanceId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
@@ -307,6 +312,7 @@ public static class CardCatalog
         {
             if (MatchesPrefixId(instanceId, Ax201SofHrId)) return Ax201SofHr;
             if (MatchesPrefixId(instanceId, Ax201SofHr7A70Id)) return Ax201SofHr7A70;
+            if (MatchesPrefixId(instanceId, Ax201SofHr51F1Id)) return Ax201SofHr51F1;
             if (Ax211BzId.IsMatch(instanceId)) return Ax211Bz;
             /* 8086:E440 carries the WH radio (BE211) on most Panther Lake boards and the
              * GF radio (AX211) on subsystem 0094. Both are taken now: the WH radio's Sc
@@ -563,6 +569,19 @@ public static class CardCatalog
                                       sofHr7A70Id.Replace("00748086", "00741028"), @"PCI\VEN_8086&DEV_7A70\SUBSYS_00748086" })
             Check(!IsAx201SofHr(MatchActive(other)) && MatchActive(other)?.Capabilities == AdapterCapabilities.IntelDefault,
                   $"identified {other} as the SoF/HR2 variant");
+
+        const string sofHr51F1Id = @"PCI\VEN_8086&DEV_51F1&SUBSYS_00748086";
+        var sofHr51F1 = MatchActive(sofHr51F1Id + @"&REV_01\3&11583659&0&A3");
+        Check(sofHr51F1 == Ax201SofHr51F1 && sofHr51F1?.DeviceId == "51F1" &&
+              sofHr51F1?.FamilyName == "AX201 (SoF/HR2)" && IsAx201SofHr51F1(sofHr51F1) &&
+              MatchActive(sofHr51F1Id.ToLowerInvariant()) == sofHr51F1 && MatchActive(sofHr51F1Id + @"\3&1") == sofHr51F1,
+              "51F1:00748086 SoF/HR2 variant not identified");
+        foreach (var other in new[] { @"PCI\VEN_8086&DEV_51F1", sofHr51F1Id + "0", sofHr51F1Id.Replace("00748086", "00908086"),
+                                      sofHr51F1Id.Replace("00748086", "00741028"), @"PCI\VEN_8086&DEV_51F1\SUBSYS_00748086" })
+            Check(!IsAx201SofHr51F1(MatchActive(other)) && !IsAx201SofHr(MatchActive(other)) &&
+                  MatchActive(other)?.FamilyName == "AX210 / AX211 / AX411" &&
+                  MatchActive(other)?.Capabilities == AdapterCapabilities.IntelDefault,
+                  $"identified {other} as the 51F1 SoF/HR2 variant");
 
         // Built-in Realtek RTL8852CE: active, Devourer backend, forced to on demand.
         const string rtl = "PCI\\VEN_10EC&DEV_C852&SUBSYS_C85210EC\\4&1";
