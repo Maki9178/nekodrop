@@ -1291,8 +1291,10 @@ bool IwxDevice::run_init_sequence(std::string &error) {
       flags = IWX_SOC_CONFIG_CMD_FLAGS_DISCRETE;
       if (bz() && _card.low_latency_xtal) flags |= IWX_SOC_CONFIG_CMD_FLAGS_LOW_LATENCY;
     } else {
-      const uint8_t soc_ver = _card.ax201_sof_hr2 ? cmd_version(IWX_SYSTEM_GROUP, IWX_SOC_CONFIGURATION_CMD) : IWX_FW_CMD_VER_UNKNOWN;
-      flags = iwx_soc_ltr_flags(_card.ltr_delay, _card.ax201_sof_hr2, soc_ver);
+      const bool shift_ltr = _card.ax201_sof_hr2 || _card.ax201_51f1_so_hr2;
+      const uint8_t soc_ver =
+          shift_ltr ? cmd_version(IWX_SYSTEM_GROUP, IWX_SOC_CONFIGURATION_CMD) : IWX_FW_CMD_VER_UNKNOWN;
+      flags = iwx_soc_ltr_flags(_card.ltr_delay, shift_ltr, soc_ver);
       if (_card.ax201_sof_hr2) _log("SoF/HR2: SOC_CONFIGURATION v" + std::to_string(soc_ver) + ", LTR flags " + hex(flags));
       const uint8_t scan_ver = cmd_version(IWX_LONG_GROUP, IWX_SCAN_REQ_UMAC);
       if (scan_ver != IWX_FW_CMD_VER_UNKNOWN && scan_ver >= 2 && _card.low_latency_xtal)
