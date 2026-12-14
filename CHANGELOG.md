@@ -1,15 +1,65 @@
 # Changelog / 更新日志
 
 > Release channels / 发布通道：
-> - **Stable（稳定版 / Latest）**：长期保留、经过稳定基线锁定的版本。当前稳定版为 **`v3.1.3`**（首个稳定基线为 `v0.1.22`）。
+> - **Stable（稳定版 / Latest）**：长期保留、经过稳定基线锁定的版本。当前稳定版为 **`v3.2.0`**（首个稳定基线为 `v0.1.22`）。
 > - **Hourly（每时预览版 / Pre-release）**：持续迭代的预览版（客户端默认也会收到；取消勾选「包括预览版」就只收稳定版）；GitHub Releases 保留最新 5 个非稳定版（预览版、测试版），稳定版从 v2.8.0 起保留（已撤回的版本除外），历史 Git Tag 全部保留。
 
 ---
 
-## v3.1.4 (Preview / 预览版)
+## v3.2.0 (Stable / 稳定版)
+
+> 新的稳定版，替代 `v3.1.11`。直接覆盖安装即可升级，原来的设置和模块都会保留。 / New **Stable**, superseding `v3.1.11`. Install over your current version; your settings and modules are kept.
+
+- **插件前端交互条与菜单扩展（`api: 3` 新权限 `ui-bar` / `ui-menu`）**：第三方插件现在无需修改主程序即可在主面板顶部显示跟随主题的紧凑状态与快捷操作条（`set_bar`），并在托盘菜单（最多 3 项）与自身设备右键菜单（最多 4 项）中添加快捷入口（`set_menu`），点击后通过 `ui_action` 回调插件执行登录、刷新、查看状态等交互。两项权限均可在安装前查看，并在「设置 → 插件」中随时关闭；插件停止后自动清理界面。 / **Plugin interactive bar and menu extensions (`api: 3` permissions `ui-bar` / `ui-menu`)**: third-party plugins can now show a compact themed status and quick-action bar in the main panel (`set_bar`) and add items to the tray menu (up to 3) and their own device right-click menus (up to 4) via `set_menu`, receiving `ui_action` callbacks for sign-in, refresh, status checks and more. Both permissions are shown before install, can be turned off in Settings → Plugins at any time, and are cleared automatically when a plugin stops.
+- **插件商店与文档全面同步**：官方商店 [nekodrop-store](https://github.com/zheznanohana/nekodrop-store) 校验器与中英文 Wiki 已同步至 `v3.2.0` 规范（原生 `.exe` 入口、清单 `api: 2/3` 及 `ui-bar` / `ui-menu` 权限）。 / **Store and docs brought up to date**: the official [nekodrop-store](https://github.com/zheznanohana/nekodrop-store) validator and Chinese/English Wiki now match the `v3.2.0` rules (native `.exe` entries, manifest `api: 2/3`, and `ui-bar` / `ui-menu` permissions).
+
+## v3.1.11 (Stable / 稳定版)
+
+> 新的稳定版，替代 `v3.1.4`，包含 `v3.1.5`–`v3.1.10` 的全部改动。直接覆盖安装即可升级，原来的设置和模块都会保留。用小米互传的请务必更新。 / New **Stable**, superseding `v3.1.4`, with everything from `v3.1.5`–`v3.1.10`. Install over your current version; your settings and modules are kept. If you use Xiaomi Share, please update.
+
+- **修好小米互传，手机和电脑又能互相传文件了**（[#487](https://github.com/zheznanohana/nekodrop/issues/487)，感谢 @YJMAII 一轮轮的测试和日志）：3.0.5 换成 Rust 引擎后出现的几个问题都已修复。 / **Xiaomi Share works in both directions again** (#487, thanks @YJMAII for round after round of tests and logs). Several problems that came with the Rust engine in 3.0.5 are fixed.
+  - **电脑发到手机**：不再因为「clear SDK control」中断。 / **PC to phone**: no longer stops with "clear SDK control".
+  - **手机发到电脑**：不再「连接失败」，也不再报「file size changed」；视频和较大的文件也能收了。 / **Phone to PC**: no more "connection failed" or "file size changed", and videos and larger files arrive too.
+- **「互传联盟」改为独立的「OPPO 互传」模块**（[#481](https://github.com/zheznanohana/nekodrop/issues/481)，感谢 @loikuan 的建议）：支持 OPPO / 一加 / 真我手机，功能和以前一样，只是名字写清楚了。原来的开关、默认设备、中继规则和已安装的模块都会保留。 / **"Android Share / Mutual Transmission Alliance" is now its own OPPO Share module** (#481, thanks @loikuan for the suggestion). It works with OPPO / OnePlus / realme phones as before, under a clearer name. Your switch, default devices, relay rules and installed module are kept.
+- **OPPO 互传：发送失败时自动重试，并说明原因**（[#491](https://github.com/zheznanohana/nekodrop/issues/491)，感谢 @RegineChoi 的分析）：手机没有回应或还没准备好接收时，以前只显示「0x8000000B」。现在会先重试几次，仍然不行就写明是蓝牙连不上手机，还是手机没有打开互传接收。 / **OPPO Share retries a failed send and explains what went wrong** (#491, thanks @RegineChoi for the analysis). When the phone did not answer or was not ready to receive, nekodrop only showed "0x8000000B". It now tries a few times, then says whether Bluetooth could not reach the phone or the phone's Share was not ready to receive.
+- **新增联发科 MT7920（`14C3:7920`）支持**（实验性，[#490](https://github.com/zheznanohana/nekodrop/pull/490)、[#463](https://github.com/zheznanohana/nekodrop/issues/463)，感谢 @Valtarean）：只支持按需模式，收发 AirDrop 时会暂时接管网卡，用完交还给 Windows。 / **MediaTek MT7920 (`14C3:7920`) support** (experimental, #490, #463, thanks @Valtarean). On-demand mode only: nekodrop takes the card while you use AirDrop and gives it back to Windows afterwards.
+- **BE211：连续发送时第二次不再变慢**（[#488](https://github.com/zheznanohana/nekodrop/pull/488)，感谢 @Kaleidoscope-C）。 / **BE211: a second send right after the first stays fast** (#488, thanks @Kaleidoscope-C).
+- **拖拽发送时不再重复弹出系统通知**（[#481](https://github.com/zheznanohana/nekodrop/issues/481)，感谢 @loikuan）。 / **No duplicate notification when you send by drag and drop** (#481, thanks @loikuan).
+- **其他**：日志会写清是哪个协议出错（[#489](https://github.com/zheznanohana/nekodrop/issues/489)），第三方模块的日志重新写进 engine.log；更新或卸载时会清理旧版留在开始菜单里的两个 Clash 快捷方式（[#481](https://github.com/zheznanohana/nekodrop/issues/481)）。 / **Also**: logs say which protocol failed (#489), third-party module logs are back in engine.log, and updating or uninstalling removes two leftover Clash shortcuts from the Start menu (#481).
+
+## v3.1.10 (Preview / 预览版)
+
+- **小米互传：视频和较大的文件也能从手机发到电脑了**（[#487](https://github.com/zheznanohana/nekodrop/issues/487)，感谢 @YJMAII 的日志）：文件越大，手机每次发来的数据块也越大。换成 Rust 引擎后，nekodrop 最多只接受 2 MB 的数据块，所以图片正常，视频一开始传就中断。现在恢复为以前的 16 MB。 / **Xiaomi Share: videos and larger files now arrive from the phone too** (#487, thanks @YJMAII for the logs). The larger the file, the larger the pieces the phone sends. Since the move to the Rust engine nekodrop took pieces of up to 2 MB only, so pictures worked and videos stopped right at the start. The limit is back to 16 MB.
+
+## v3.1.9 (Preview / 预览版)
+
+- **新增联发科 MT7920（`14C3:7920`）支持**（实验性，[#490](https://github.com/zheznanohana/nekodrop/pull/490)、[#463](https://github.com/zheznanohana/nekodrop/issues/463)，感谢 @Valtarean）：只支持按需模式，收发 AirDrop 时会暂时接管网卡，用完交还给 Windows。作者已用 iPhone 16 Pro 完成双向传输。 / **MediaTek MT7920 (`14C3:7920`) support** (experimental, #490, #463, thanks @Valtarean). On-demand mode only: nekodrop takes the card while you use AirDrop and gives it back to Windows afterwards. The author has sent files both ways with an iPhone 16 Pro.
+
+## v3.1.8 (Preview / 预览版)
+
+- **「互传联盟」改为独立的「OPPO 互传」模块**（[#481](https://github.com/zheznanohana/nekodrop/issues/481)，感谢 @loikuan 的建议）：这个模块用的其实是 OPPO 互传的协议，支持 OPPO / 一加 / 真我手机，以前的名字容易让人以为所有安卓品牌都能用。现在它和小米互传一样单独列出，使用说明和蓝牙诊断也移到了它自己的开关下面。更新后，原来的开关、默认设备、中继规则和已安装的模块都会保留。其他品牌使用的互传联盟（v1）目前仍不支持。 / **"Android Share / Mutual Transmission Alliance" is now its own OPPO Share module** (#481, thanks @loikuan for the suggestion). It speaks OPPO Share's protocol and works with OPPO / OnePlus / realme phones; the old name suggested that every Android brand would work. It is now listed on its own, like Xiaomi Share, with its instructions and Bluetooth diagnostics under its own switch. Your switch, default devices, relay rules and installed module are kept. The Mutual Transmission Alliance (v1) that other brands use is still not supported.
+- **小米互传：接收时不再报「file size changed」**（[#487](https://github.com/zheznanohana/nekodrop/issues/487)，感谢 @YJMAII 的日志）：有些手机开始传文件时不会写明长度，换成 Rust 引擎后，nekodrop 把这当成文件大小变了，刚接受就中断。现在和以前一样，以手机最初报的大小为准。 / **Xiaomi Share no longer stops with "file size changed" when receiving** (#487, thanks @YJMAII for the logs). Some phones do not state a length when they start sending a file, and since the move to the Rust engine nekodrop took that for a changed size and stopped right after you accepted. It goes by the size the phone first announced again, as before.
+
+## v3.1.7 (Preview / 预览版)
+
+- **小米互传：手机发到电脑时不再「连接失败」**（[#487](https://github.com/zheznanohana/nekodrop/issues/487)，感谢 @YJMAII 的日志）：手机发文件时要连进电脑的一个临时端口，v3.0.5 换了接收程序后，安装器没有给它放行 Windows 防火墙。现在安装时会放行（仅限本地网络）；一次接收结束或失败后，也会马上准备好接收下一次，不用再等 15 秒。 / **Xiaomi Share: sending from the phone to the PC no longer ends in "connection failed"** (#487, thanks @YJMAII for the logs). The phone connects to a temporary port on the PC. v3.0.5 moved receiving to a new program, and the installer did not allow it through Windows Firewall. It does now (local network only). nekodrop is also ready for the next transfer right after one ends or fails, instead of 15 seconds later.
+- **日志写清是哪个协议出错**（[#489](https://github.com/zheznanohana/nekodrop/issues/489)）：端口被占用之类的错误现在会带上协议名，诊断报告不再一律算作 AirDrop 的错误。 / **Logs say which protocol failed** (#489). Errors such as a port already in use now carry the protocol's name, and the diagnostic report no longer calls them all AirDrop errors.
+
+## v3.1.6 (Preview / 预览版)
+
+- **拖拽发送时不再重复弹出系统通知**（[#481](https://github.com/zheznanohana/nekodrop/issues/481)，感谢 @loikuan 的截图）：拖拽小窗还开着、已经显示发送结果时，不再另外弹一条「已发送」或「发送失败」。收起小窗后，通知照常弹出。 / **No duplicate notification when you send by drag and drop** (#481, thanks @loikuan for the screenshot). While the drag window is open and shows the result, nekodrop no longer adds a "sent" or "failed" notification. They still appear once the window is closed.
+- **第三方模块的日志重新写进 engine.log**（[#481](https://github.com/zheznanohana/nekodrop/issues/481)）：v3 把模块放进独立进程后，模块自己的日志和蓝牙报错都丢了。现在恢复，并多记录蓝牙广播什么时候真正开始、什么时候为 AirDrop 传输暂停和恢复。 / **Third-party module logs are back in engine.log** (#481). Since v3 runs modules in a separate process, their own log lines and Bluetooth errors were lost. They are written again, along with when a Bluetooth advertisement really starts, pauses for an AirDrop transfer and resumes.
+
+## v3.1.5 (Preview / 预览版)
+
+- **小米互传：发送时不再因为「clear SDK control」中断**（[#487](https://github.com/zheznanohana/nekodrop/issues/487)，感谢 @YJMAII 的报告）：有些手机会先发一小段未加密的数据，换成 Rust 引擎后，nekodrop 一收到它就让整次传输失败。现在和以前一样跳过，继续连接。 / **Xiaomi Share no longer stops with "clear SDK control" when sending** (#487, thanks @YJMAII for the report). Some phones first send a short unencrypted frame, and since the move to the Rust engine nekodrop failed the whole transfer on it. It is skipped again, as before.
+- **BE211：连续发送时第二次不再变慢**（[#488](https://github.com/zheznanohana/nekodrop/pull/488)，感谢 @Kaleidoscope-C）：隔几秒再发一次时，会继续使用已经协商好的快速传输。 / **BE211: a second send right after the first stays fast** (#488, thanks @Kaleidoscope-C). It reuses the fast transfer mode that was already agreed instead of asking for it again.
+- **清理旧版留下的两个 Clash 快捷方式**（[#481](https://github.com/zheznanohana/nekodrop/issues/481)，感谢 @loikuan）：2.5 和 2.6 版放在开始菜单里的「enable / disable Clash TUN switching」，更新或卸载时会一并删除。 / **Two leftover Clash shortcuts are cleaned up** (#481, thanks @loikuan). Updating or uninstalling now removes the "enable / disable Clash TUN switching" entries that 2.5 and 2.6 put in the Start menu.
+
+## v3.1.4 (Stable / 稳定版)
 
 - **AX201（`8086:7A70`，子系统 `00748086`）默认恢复 80 MHz，遇卡顿再自动切 20 MHz**（[#478](https://github.com/zheznanohana/nekodrop/issues/478)，感谢 @yamabuki-saaya 的对照日志）：这款网卡在不同机型上表现不一致，之前统一锁定 20 MHz 后，原本 80 MHz 正常的机器反而收不到 iPhone 的宽频数据帧、握手超时。现在 `7A70:00748086` 默认使用 80 MHz，仅在实际检测到 5 GHz 发送停滞时自动切换并记住 20 MHz；`7AF0:00748086` 保持 20 MHz 不变。 / **Intel AX201 (`8086:7A70`, subsystem `00748086`) starts at 80 MHz again and drops to 20 MHz only if TX stalls** (#478, thanks @yamabuki-saaya for the side-by-side logs). Machines with this ID do not all behave the same: forcing 20 MHz broke ones that worked at 80 MHz by preventing reception of wide-channel iPhone frames during TLS handshake. `7A70:00748086` now starts at 80 MHz and switches to 20 MHz automatically (and remembers it) only if a 5 GHz TX stall occurs; `7AF0:00748086` stays at 20 MHz.
-- **未开启小米妙享时不再在启动时报错或刷屏日志**（[#484](https://github.com/zheznanohana/nekodrop/issues/484)，感谢 @diao123886 的日志）：此前只开启 AirDrop 时，客户端仍会尝试启动未启用的 `xiaomi-lyra` 并留下 `xiaomi-lyra startup failed` 与 `Rust protocol.look: protocol is not active`。现在未开启的协议不会尝试启动，也不会再刷屏。 / **Disabled Xiaomi Lyra no longer fails at startup or spams engine logs** (#484, thanks @diao123886 for the logs). On AirDrop-only setups, the client still tried to start the disabled `xiaomi-lyra` protocol, logging `xiaomi-lyra startup failed` and repeated `Rust protocol.look: protocol is not active` entries. Disabled protocols are now skipped cleanly.
+- **未开启小米妙享时不再在启动时报错或刷屏日志**（[#484](https://github.com/zheznanohana/nekodrop/issues/484)，感谢 @Altair16823 的日志）：此前只开启 AirDrop 时，客户端仍会尝试启动未启用的 `xiaomi-lyra` 并留下 `xiaomi-lyra startup failed` 与 `Rust protocol.look: protocol is not active`。现在未开启的协议不会尝试启动，也不会再刷屏。 / **Disabled Xiaomi Lyra no longer fails at startup or spams engine logs** (#484, thanks @Altair16823 for the logs). On AirDrop-only setups, the client still tried to start the disabled `xiaomi-lyra` protocol, logging `xiaomi-lyra startup failed` and repeated `Rust protocol.look: protocol is not active` entries. Disabled protocols are now skipped cleanly.
 - **并发模式读取当前 Wi-Fi 密钥更可靠，无法读取时正确回落到按需模式**（[#484](https://github.com/zheznanohana/nekodrop/issues/484)）：放宽了 Rust 服务读取 Windows 当前 Wi-Fi 配置文件时的解析限制；即便密钥无法明文读取，也不再误判为未连接 Wi-Fi 而空占网卡断网，同时补充了 Wi-Fi 继承与回落的诊断日志。 / **Concurrent Wi-Fi inheritance reads the current Windows profile more reliably and falls back cleanly instead of stranding the card offline** (#484). Relaxed profile XML key extraction in the Rust service, kept unreadable-key networks visible to the on-demand fallback path instead of treating Wi-Fi as disconnected, and added `Wi-Fi:` diagnostic log lines.
 - **主界面、发送窗口或访达窗口已在前台时，不再重复弹出 Windows 系统通知**（[#481](https://github.com/zheznanohana/nekodrop/issues/481)，感谢 @loikuan 的建议）。 / **Suppress redundant Windows transfer toast notifications while the main radar, send, or Finder window is active in the foreground** (#481, thanks @loikuan).
 

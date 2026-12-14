@@ -56,6 +56,9 @@ pub fn lines() -> Vec<String> {
     if let Some(p) = match_active(r"PCI\VEN_8086&DEV_7AF0&SUBSYS_00748086\3&1") {
         profiles.push(p);
     }
+    if let Some(p) = match_active(r"PCI\VEN_8086&DEV_51F1&SUBSYS_00748086\3&1") {
+        profiles.push(p);
+    }
     profiles.push(ax211_bz_profile());
     for m in manual_models() {
         if let Some(p) = manual_profile(&manual_id(&m), m.key) {

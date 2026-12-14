@@ -5,7 +5,7 @@
 <h1 align="center">nekodrop</h1>
 
 <p align="center">
-  <b>Нативный AirDrop на Windows через встроенный Wi-Fi адаптер ноутбука без отключения интернета —<br>плюс Android Mutual Transmission Alliance, Xiaomi Share, Google Quick Share, Huawei Share, LocalSend и межэкосистемный ретранслятор по правилам.</b><br>
+  <b>Нативный AirDrop на Windows через встроенный Wi-Fi адаптер ноутбука без отключения интернета —<br>плюс OPPO Share, Xiaomi Share, Google Quick Share, Huawei Share, LocalSend и межэкосистемный ретранслятор по правилам.</b><br>
   Без USB-свистка, без отключения Secure Boot, без Linux-виртуалки и без Mac.
 </p>
 
@@ -50,12 +50,12 @@
 | Экосистема / Протокол | Устройства | Без приложения на телефоне? | Примечания |
 |---|---|---|---|
 | **Apple AirDrop** (нативный AWDL) | iPhone · iPad · Mac | ✅ Нативно | Появляется прямо в системном меню AirDrop; до **74,6 МБ/с**; поддерживает **Только контакты** (вход по Apple ID или импорт сертификата Mac) и iOS / iPadOS 26.x |
-| **Android Mutual Transmission Alliance** (MTA v2, эксперим.) | Проверено: OPPO · OnePlus · realme; vivo · Honor не тестировались | ✅ Нативно | Обнаружение по BLE-радару и быстрая двусторонняя передача в одной Wi-Fi сети, плюс обезличенный BLE-сканер диагностики (выкл. по умолчанию) |
+| **OPPO Share** (эксперим.) | OPPO · OnePlus · realme | ✅ Нативно | Обнаружение по BLE-радару и быстрая двусторонняя передача в одной Wi-Fi сети, плюс обезличенный BLE-сканер диагностики (выкл. по умолчанию) |
 | **Xiaomi Share** (HyperOS / MIUI, эксперим.) | Xiaomi, Redmi, HyperOS / MIUI | ✅ Встроено | Один раз войдите в аккаунт Xiaomi по QR в NekoDrop. Затем нативный Lyra / mDNS обеспечивает передачу ПК ↔ телефон в той же LAN без QR для каждой передачи, ADB и Xiaomi PC Manager. Проверено на реальном оборудовании: ПК → телефон с Xiaomi 12S Ultra и 17 Pro Max; телефон → ПК с Xiaomi 12S Ultra и 17 Pro Max. Приём по QR сохранён как запасной вариант для старых устройств |
 | **Google Quick Share** (эксперим.) | Pixel · Samsung · другие Android со встроенным Quick Share | ✅ Нативно | Двусторонняя передача в одной LAN; сверьте код на обоих устройствах перед приёмом. Установите видимость «Все»; Wi-Fi Direct и режим контактов пока не поддерживаются (выкл. по умолчанию; сообщайте о моделях в [#128](../../../../issues/128)) |
 | **Huawei Share** (эксперим.) | Смартфоны и планшеты Huawei · HarmonyOS | ✅ Нативно | Двусторонняя передача в одной LAN; выберите «Все» для первой передачи. Основано на реализации Huawei Share из [anDrop](https://github.com/TakeruF/androp) (GPL-3.0); на Windows с устройством Huawei пока не проверено (выкл. по умолчанию) |
 | **LocalSend** (v2, эксперим.) | Android · iOS · macOS · Windows · Linux | Нужен LocalSend | Универсальный LAN-вариант с взаимными TLS-сертификатами, использующий тот же радар и интерфейс отправки, что и AirDrop (выкл. по умолчанию) |
-| **Релей по правилам** (схема потоков) | Любая пара AirDrop ⇄ Android MTA ⇄ LocalSend | — | Превращает ПК на Windows в локальный мост без настройки: односторонние или двусторонние правила по устройствам; подходящие источники принимаются и пересылаются автоматически (Quick Share и Huawei Share пока не участвуют) |
+| **Релей по правилам** (схема потоков) | Любая пара AirDrop ⇄ OPPO Share ⇄ LocalSend | — | Превращает ПК на Windows в локальный мост без настройки: односторонние или двусторонние правила по устройствам; подходящие источники принимаются и пересылаются автоматически (Quick Share и Huawei Share пока не участвуют) |
 
 ## Главные особенности
 
@@ -115,6 +115,7 @@ Intel AX211 (`v2.4.1+`, после исправления A-MPDU семейст�
 | **MediaTek / AMD** | `mtradio` | MT7927 / AMD RZ738 (`14C3:7927` / `6639` / `0738`, Wi-Fi 7) | По запросу | <img src="../badges/tier-silver.png" alt="Silver" height="24"><br><sub>Экспериментально, проверено на одной карте</sub> |
 | **MediaTek / AMD** | `mtkradio` | MT7922 / AMD RZ616 | 5 ГГц одновременный Wi-Fi / По запросу | <img src="../badges/tier-diamond.png" alt="Diamond" height="24"> |
 | **MediaTek / AMD** | `mtkradio` | MT7921 / AMD RZ608 | По запросу | <img src="../badges/tier-silver.png" alt="Silver" height="24"><br><sub>Работает в обе стороны; отправка ~0,5 МБ/с</sub> |
+| **MediaTek** | `mtkradio` | MT7920 (`14C3:7920`) | По запросу | <img src="../badges/tier-silver.png" alt="Silver" height="24"><br><sub>Экспериментально; проверено в обе стороны на одном ПК</sub> |
 | **Realtek** | `devourer` | RTL8852CE | По запросу | <img src="../badges/tier-gold.png" alt="Gold" height="24"> |
 | **Realtek** | `rtw89radio` | [RTL8922AE (`10EC:8922`, Wi-Fi 7)](../RTL8922AE.md) | Только по запросу | <img src="../badges/tier-gold.png" alt="Gold" height="24"><br><sub>Замерено 22–33 МБ/с</sub> |
 | **Realtek** | `devourer` | RTL8852BE (`10EC:B852` / `B85B`) | По запросу | <img src="../badges/tier-silver.png" alt="Silver" height="24"><br><sub>Проверено на одном ПК, 32–40 МБ/с в обе стороны</sub> |
@@ -154,7 +155,7 @@ Intel AX211 (`v2.4.1+`, после исправления A-MPDU семейст�
 1. Требования: **Windows 10 2004+ / Windows 11 x64**, поддерживаемая Wi-Fi карта, включённый Bluetooth.
 2. Скачайте `nekodrop-<version>-setup.exe` из **[Releases](../../../../releases/latest)** или с официального сайта **[nekodrop.studiozhe.com](https://nekodrop.studiozhe.com/)** и запустите. *(Установщик пока не имеет коммерческой цифровой подписи; если сработает Windows SmartScreen, нажмите **Подробнее → Выполнить в любом случае**. Подробнее в [политике конфиденциальности](../PRIVACY.md).)*
 3. Нажмите на фиолетового котика в трее и включите **Разрешить приём**. На iPhone выберите AirDrop **Для всех на 10 минут** (или войдите в Apple ID для режима **Только контакты**).
-4. Чтобы включить **Android Share (MTA)**, **Xiaomi Share**, **Quick Share**, **Huawei Share**, **LocalSend** или **Правила релея**, откройте **Настройки → Обмен и релей**. (Начиная с preview 2.7.4 чистая установка включает только AirDrop: сначала включите нужный модуль в **Настройки → Плагины**; при обновлении всё сохраняется.)
+4. Чтобы включить **OPPO Share**, **Xiaomi Share**, **Quick Share**, **Huawei Share**, **LocalSend** или **Правила релея**, откройте **Настройки → Обмен и релей**. (Начиная с preview 2.7.4 чистая установка включает только AirDrop: сначала включите нужный модуль в **Настройки → Плагины**; при обновлении всё сохраняется.)
 
 **Что-то пошло не так?** Пуск → **nekodrop - restore Windows Wi-Fi** мгновенно вернёт Wi-Fi адаптер штатному драйверу Windows. Подробнее: [Решение проблем](../SUPPORT.md).
 

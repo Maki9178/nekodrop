@@ -203,12 +203,14 @@ public static class CardCatalog
             ProxyInf, ProxyService, ProxyProvider, MediaTekProviders, Active: true),
         new AdapterProfile("14C3", "0738", "MediaTek", "MT7927 (RZ738, experimental)", ChipKind.Mt7927, Mt7927Caps,
             ProxyInf, ProxyService, ProxyProvider, MtkRadioProviders, Active: true),
-        // MediaTek MT7922 / MT7921 (nekodrop-radio-mtk.exe, mtkradio/):
+        // MediaTek MT7922 / MT7921 / MT7920 (nekodrop-radio-mtk.exe, mtkradio/):
         // Concurrent with a 5 GHz network (experimental, host-side station shares
         // the card's one channel with AWDL) & On-Demand; 1 MiB BAR0.
         new AdapterProfile("14C3", "0616", "MediaTek", "MT7922 (RZ616)", ChipKind.Mt792x, MtkRadioCaps,
             ProxyInf, ProxyService, ProxyProvider, MtkRadioProviders, Active: true),
         new AdapterProfile("14C3", "7922", "MediaTek", "MT7922", ChipKind.Mt792x, MtkRadioCaps,
+            ProxyInf, ProxyService, ProxyProvider, MtkRadioProviders, Active: true),
+        new AdapterProfile("14C3", "7920", "MediaTek", "MT7920", ChipKind.Mt792x, MtkRadioOnDemandCaps,
             ProxyInf, ProxyService, ProxyProvider, MtkRadioProviders, Active: true),
         new AdapterProfile("14C3", "7961", "MediaTek", "MT7921", ChipKind.Mt792x, MtkRadioOnDemandCaps,
             ProxyInf, ProxyService, ProxyProvider, MtkRadioProviders, Active: true),
@@ -275,11 +277,16 @@ public static class CardCatalog
 
     const string Ax201SofHrId = @"PCI\VEN_8086&DEV_7AF0&SUBSYS_00748086";
     const string Ax201SofHr7A70Id = @"PCI\VEN_8086&DEV_7A70&SUBSYS_00748086";
+    const string Ax201SofHr51F1Id = @"PCI\VEN_8086&DEV_51F1&SUBSYS_00748086";
     internal static readonly AdapterProfile Ax201SofHr = Intel("7AF0", "AX201 (SoF/HR2)");
     internal static readonly AdapterProfile Ax201SofHr7A70 = Intel("7A70", "AX201 (SoF/HR2)");
+    internal static readonly AdapterProfile Ax201SofHr51F1 = Intel("51F1", "AX201 (SoF/HR2)");
 
     internal static bool IsAx201SofHr(AdapterProfile? profile) =>
-        profile == Ax201SofHr || profile == Ax201SofHr7A70;
+        profile == Ax201SofHr || profile == Ax201SofHr7A70 || profile == Ax201SofHr51F1;
+
+    internal static bool IsAx201SofHr51F1(AdapterProfile? profile) =>
+        profile == Ax201SofHr51F1;
 
     static bool MatchesPrefixId(string instanceId, string prefix) =>
         instanceId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
@@ -305,6 +312,7 @@ public static class CardCatalog
         {
             if (MatchesPrefixId(instanceId, Ax201SofHrId)) return Ax201SofHr;
             if (MatchesPrefixId(instanceId, Ax201SofHr7A70Id)) return Ax201SofHr7A70;
+            if (MatchesPrefixId(instanceId, Ax201SofHr51F1Id)) return Ax201SofHr51F1;
             if (Ax211BzId.IsMatch(instanceId)) return Ax211Bz;
             /* 8086:E440 carries the WH radio (BE211) on most Panther Lake boards and the
              * GF radio (AX211) on subsystem 0094. Both are taken now: the WH radio's Sc
@@ -391,7 +399,7 @@ public static class CardCatalog
         new("mt7902", "MediaTek MT7902", "14C3", ChipKind.Mt7902, MediaTekCaps, MediaTekProviders),
         new("mt7925", "MediaTek MT7925", "14C3", ChipKind.Mt7925, Mt7925Caps, MediaTekProviders),
         new("mt7927", "MediaTek MT7927 (experimental)", "14C3", ChipKind.Mt7927, Mt7927Caps, MtkRadioProviders),
-        new("mt7922", "MediaTek MT7922 / MT7921 (RZ616 / RZ608)", "14C3", ChipKind.Mt792x, MtkRadioCaps, MtkRadioProviders),
+        new("mt7922", "MediaTek MT7922 / MT7921 / MT7920 (RZ616 / RZ608)", "14C3", ChipKind.Mt792x, MtkRadioCaps, MtkRadioProviders),
         new("rtl8832cu", "TP-Link RTL8832CU (USB)", "2357", ChipKind.Rtl8852Usb, RtlUsbCaps, ["Realtek", "TP-Link"])
             { Bus = UsbBus, VendorName = "TP-Link" },
     ];
@@ -411,7 +419,7 @@ public static class CardCatalog
         var chip = m.Chip == ChipKind.Mt7902 && d is "7925" or "0717" ? ChipKind.Mt7925
                  : m.Chip == ChipKind.Mt7902 && d is "7927" or "6639" or "0738" ? ChipKind.Mt7927 : m.Chip;
         var caps = chip == ChipKind.Mt7927 ? Mt7927Caps
-                 : chip == ChipKind.Mt792x && d is "7961" or "0608" ? MtkRadioOnDemandCaps
+                 : chip == ChipKind.Mt792x && d is "7920" or "7961" or "0608" ? MtkRadioOnDemandCaps
                  : m.Capabilities;
         var vendorName = m.VendorName != "" ? m.VendorName : v switch { "8086" => "Intel", "14C3" => "MediaTek", _ => "Realtek" };
         var (inf, service) = bus == UsbBus ? (UsbProxyInf, UsbProxyService) : (ProxyInf, ProxyService);
@@ -472,11 +480,11 @@ public static class CardCatalog
               "chip start channels");
 
         // The Intel IDs checked below, plus the Ma AX211 (7E40), BE200, RTL8852CE, RTL8852BE (B852/B85B),
-        // RTL8922AE, MT7902, MT7925 and its RZ717 ID (#195), four MT7922/MT7921 IDs, three MT7927 IDs
-        // and the RTL8832CU USB adapter: 36 active profiles.
+        // RTL8922AE, MT7902, MT7925 and its RZ717 ID (#195), five MT7922/MT7921/MT7920 IDs, three MT7927 IDs
+        // and the RTL8832CU USB adapter: 37 active profiles.
         string[] intel = ["43F0", "A0F0", "02F0", "06F0", "34F0", "3DF0", "4DF0",
                           "2723", "2725", "7A70", "7AF0", "51F0", "51F1", "54F0", "7F70", "7740", "A840", "7E40", "E440"];
-        Check(ActiveProfiles.Count == intel.Length + 17, $"{ActiveProfiles.Count} active profiles, expected {intel.Length + 17}");
+        Check(ActiveProfiles.Count == intel.Length + 18, $"{ActiveProfiles.Count} active profiles, expected {intel.Length + 18}");
         Check(AllProfiles.Count == ActiveProfiles.Count, $"{AllProfiles.Count} total profiles, expected {ActiveProfiles.Count}");
         foreach (var dev in intel)
         {
@@ -562,6 +570,19 @@ public static class CardCatalog
             Check(!IsAx201SofHr(MatchActive(other)) && MatchActive(other)?.Capabilities == AdapterCapabilities.IntelDefault,
                   $"identified {other} as the SoF/HR2 variant");
 
+        const string sofHr51F1Id = @"PCI\VEN_8086&DEV_51F1&SUBSYS_00748086";
+        var sofHr51F1 = MatchActive(sofHr51F1Id + @"&REV_01\3&11583659&0&A3");
+        Check(sofHr51F1 == Ax201SofHr51F1 && sofHr51F1?.DeviceId == "51F1" &&
+              sofHr51F1?.FamilyName == "AX201 (SoF/HR2)" && IsAx201SofHr51F1(sofHr51F1) && IsAx201SofHr(sofHr51F1) &&
+              MatchActive(sofHr51F1Id.ToLowerInvariant()) == sofHr51F1 && MatchActive(sofHr51F1Id + @"\3&1") == sofHr51F1,
+              "51F1:00748086 SoF/HR2 variant not identified");
+        foreach (var other in new[] { @"PCI\VEN_8086&DEV_51F1", sofHr51F1Id + "0", sofHr51F1Id.Replace("00748086", "00908086"),
+                                      sofHr51F1Id.Replace("00748086", "00741028"), @"PCI\VEN_8086&DEV_51F1\SUBSYS_00748086" })
+            Check(!IsAx201SofHr51F1(MatchActive(other)) && !IsAx201SofHr(MatchActive(other)) &&
+                  MatchActive(other)?.FamilyName == "AX210 / AX211 / AX411" &&
+                  MatchActive(other)?.Capabilities == AdapterCapabilities.IntelDefault,
+                  $"identified {other} as the 51F1 SoF/HR2 variant");
+
         // Built-in Realtek RTL8852CE: active, Devourer backend, forced to on demand.
         const string rtl = "PCI\\VEN_10EC&DEV_C852&SUBSYS_C85210EC\\4&1";
         var r = MatchActive(rtl);
@@ -622,7 +643,7 @@ public static class CardCatalog
         static bool SameLaunch(RadioLaunch got, string exe, params string[] args) =>
             got.ExeName == exe && got.Args.SequenceEqual(args);
 
-        foreach (var (variant, variantId, devId) in new[] { (sofHr, sofHrId, "7AF0"), (sofHr7A70, sofHr7A70Id, "7A70") })
+        foreach (var (variant, variantId, devId) in new[] { (sofHr, sofHrId, "7AF0"), (sofHr7A70, sofHr7A70Id, "7A70"), (sofHr51F1, sofHr51F1Id, "51F1") })
         {
             if (variant is null) { fail.Add($"SoF/HR2 ({devId}) missing"); continue; }
             Check(variant.DeviceId == devId && IsAx201SofHr(variant) &&
@@ -860,10 +881,10 @@ public static class CardCatalog
                   "event: wifi connected",
               "Supervisor radio line normalization");
 
-        // Built-in MediaTek MT7922 / MT7921: active, MtkRadio backend, 1 MiB BAR.
+        // Built-in MediaTek MT7922 / MT7921 / MT7920: active, MtkRadio backend, 1 MiB BAR.
         // MT7922 keeps Concurrent (5 GHz only); MT7921 (7961/0608) is forced to OnDemand (#72).
         foreach (var (dev, family, concurrent) in new[] { ("0616", "MT7922 (RZ616)", true), ("7922", "MT7922", true),
-                                                          ("7961", "MT7921", false), ("0608", "MT7921 (RZ608)", false) })
+                                                          ("7920", "MT7920", false), ("7961", "MT7921", false), ("0608", "MT7921 (RZ608)", false) })
         {
             var id = $"PCI\\VEN_14C3&DEV_{dev}&SUBSYS_E0CD1A3B&REV_00\\4&1";
             var mtk = MatchActive(id);

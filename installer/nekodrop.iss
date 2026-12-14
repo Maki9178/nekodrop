@@ -3,7 +3,7 @@
 ; needed), the user-mode radios, awdld + Wintun, the native Rust AirDrop engine
 ; (nekodrop-airdrop.exe), native Rust protocol workers, the register-proxy
 ; driver, TAP-Windows, firewall rules and the service.
-#define AppVersion "3.1.4"
+#define AppVersion "3.2.0"
 
 [Setup]
 AppId={{6C1F2E7A-4B8E-4E57-9C61-5E2B1D0A9F31}
@@ -111,6 +111,9 @@ Name: "{autoprograms}\nekodrop\nekodrop - diagnostic report"; Filename: "{app}\r
 Type: files; Name: "{autoprograms}\nekodrop.lnk"
 Type: files; Name: "{autoprograms}\nekodrop - restore Windows Wi-Fi.lnk"
 Type: files; Name: "{autoprograms}\nekodrop - diagnostic report.lnk"
+; 2.5 and 2.6 also put these two there (#481); the plugin store replaced them.
+Type: files; Name: "{autoprograms}\nekodrop - enable Clash TUN switching.lnk"
+Type: files; Name: "{autoprograms}\nekodrop - disable Clash TUN switching.lnk"
 
 [Run]
 ; Started as the signed-in user: the first start registers the Explorer

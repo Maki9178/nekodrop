@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Complete 36-profile PCIe/USB Wi-Fi hardware catalog matching `app/service/CardCatalog.cs`
+//! Complete 37-profile PCIe/USB Wi-Fi hardware catalog matching `app/service/CardCatalog.cs`
 //! (v2.9.8), plus strict PnP hardware/instance ID parsing, subsystem classification,
 //! manual model overrides, vendor driver matching, and dynamic NPP-Radio v1 plugin profiles.
 
@@ -27,6 +27,7 @@ const MTK_RADIO_PROVIDERS: &[&str] = &["MediaTek", "AMD"];
 
 const AX201_SOF_HR_ID: &str = r"PCI\VEN_8086&DEV_7AF0&SUBSYS_00748086";
 const AX201_SOF_HR_7A70_ID: &str = r"PCI\VEN_8086&DEV_7A70&SUBSYS_00748086";
+const AX201_SOF_HR_51F1_ID: &str = r"PCI\VEN_8086&DEV_51F1&SUBSYS_00748086";
 const E440_GF_SUBSYS_ID: &str = r"PCI\VEN_8086&DEV_E440&SUBSYS_00948086";
 /// 8086:A840 on these subsystems is an AX211 (GF radio), not a BE201 (Intel's netwtw6e.inf, #383).
 const AX211_BZ_SUBSYS_IDS: [&str; 4] = [
@@ -364,6 +365,16 @@ pub fn ax201_sof_hr_7a70_profile() -> AdapterProfile {
     intel("7A70", "AX201 (SoF/HR2)")
 }
 
+/// AX201 SoF/HR2 subsystem variant on `8086:51F1&SUBSYS_00748086`.
+pub fn ax201_sof_hr_51f1_profile() -> AdapterProfile {
+    intel("51F1", "AX201 (SoF/HR2)")
+}
+
+/// Whether `profile` is specifically the `8086:51F1&SUBSYS_00748086` SoF/HR2 variant.
+pub fn is_ax201_sof_hr_51f1(profile: &AdapterProfile) -> bool {
+    *profile == ax201_sof_hr_51f1_profile()
+}
+
 /// AX211 (GF radio) sharing `8086:A840` with BE201 on subsystems `009[048C]8086` (#383).
 pub fn ax211_bz_profile() -> AdapterProfile {
     intel("A840", "AX211 (Bz, experimental)")
@@ -389,9 +400,11 @@ pub fn is_be211(profile: &AdapterProfile) -> bool {
     profile.vendor_id == "8086" && profile.device_id == "E440" && *profile != ax211_sc_profile()
 }
 
-/// Whether `profile` is one of the AX201 SoF/HR2 variants (`7AF0` or `7A70` `SUBSYS_00748086`).
+/// Whether `profile` is one of the AX201 SoF/HR2 variants (`7AF0`, `7A70`, or `51F1` `SUBSYS_00748086`).
 pub fn is_ax201_sof_hr(profile: &AdapterProfile) -> bool {
-    *profile == ax201_sof_hr_profile() || *profile == ax201_sof_hr_7a70_profile()
+    *profile == ax201_sof_hr_profile()
+        || *profile == ax201_sof_hr_7a70_profile()
+        || *profile == ax201_sof_hr_51f1_profile()
 }
 
 /// Whether `profile` is specifically the `8086:7A70&SUBSYS_00748086` SoF/HR2 variant.
@@ -399,7 +412,7 @@ pub fn is_ax201_sof_hr_7a70(profile: &AdapterProfile) -> bool {
     *profile == ax201_sof_hr_7a70_profile()
 }
 
-/// All 36 built-in active hardware profiles matching `CardCatalog.AllProfiles` in C# (v2.9.8).
+/// All 37 built-in active hardware profiles matching `CardCatalog.AllProfiles` in C# (v2.9.8).
 pub fn builtin_profiles() -> Vec<AdapterProfile> {
     vec![
         // Intel Qu/QuZ CNVi: AX201, 9560 class (7)
@@ -568,7 +581,7 @@ pub fn builtin_profiles() -> Vec<AdapterProfile> {
             MTK_RADIO_PROVIDERS,
             None,
         ),
-        // MediaTek MT7922 / MT7921 (4)
+        // MediaTek MT7922 / MT7921 / MT7920 (5)
         pcie(
             "14C3",
             "0616",
@@ -586,6 +599,16 @@ pub fn builtin_profiles() -> Vec<AdapterProfile> {
             "MT7922",
             ChipKind::Mt792x,
             AdapterCapabilities::MTK_CONCURRENT,
+            MTK_RADIO_PROVIDERS,
+            None,
+        ),
+        pcie(
+            "14C3",
+            "7920",
+            "MediaTek",
+            "MT7920",
+            ChipKind::Mt792x,
+            AdapterCapabilities::MTK_ONDEMAND,
             MTK_RADIO_PROVIDERS,
             None,
         ),
@@ -707,6 +730,9 @@ pub fn classify_instance_id_with_plugins(
         }
         if matches_prefix_id(instance_id, AX201_SOF_HR_7A70_ID) {
             return Some(ax201_sof_hr_7a70_profile());
+        }
+        if matches_prefix_id(instance_id, AX201_SOF_HR_51F1_ID) {
+            return Some(ax201_sof_hr_51f1_profile());
         }
         if AX211_BZ_SUBSYS_IDS
             .iter()
@@ -885,7 +911,7 @@ pub fn manual_models() -> Vec<ManualModel> {
         },
         ManualModel {
             key: "mt7922",
-            name: "MediaTek MT7922 / MT7921 (RZ616 / RZ608)",
+            name: "MediaTek MT7922 / MT7921 / MT7920 (RZ616 / RZ608)",
             vendor_id: "14C3",
             chip: ChipKind::Mt792x,
             capabilities: AdapterCapabilities::MTK_CONCURRENT,
@@ -933,7 +959,7 @@ pub fn manual_profile(instance_or_hw_id: &str, model_key: &str) -> Option<Adapte
     };
     let caps = if chip == ChipKind::Mt7927 {
         AdapterCapabilities::MT7927
-    } else if chip == ChipKind::Mt792x && matches!(d.as_str(), "7961" | "0608") {
+    } else if chip == ChipKind::Mt792x && matches!(d.as_str(), "7920" | "7961" | "0608") {
         AdapterCapabilities::MTK_ONDEMAND
     } else {
         m.capabilities
@@ -994,9 +1020,9 @@ mod tests {
     use std::collections::HashSet;
 
     #[test]
-    fn catalog_has_36_active_unique_valid_profiles() {
+    fn catalog_has_37_active_unique_valid_profiles() {
         let profiles = builtin_profiles();
-        assert_eq!(profiles.len(), 36);
+        assert_eq!(profiles.len(), 37);
         assert!(profiles.iter().all(|p| p.active));
 
         let mut seen = HashSet::new();
@@ -1141,6 +1167,34 @@ mod tests {
     }
 
     #[test]
+    fn identifies_ax201_sof_hr_51f1() {
+        let base = r"PCI\VEN_8086&DEV_51F1&SUBSYS_00748086";
+        let expected = ax201_sof_hr_51f1_profile();
+        let rev = match_active(&format!(r"{base}&REV_01\3&11583659&0&A3")).unwrap();
+        assert_eq!(rev, expected);
+        assert!(is_ax201_sof_hr_51f1(&rev));
+        assert!(is_ax201_sof_hr(&rev));
+        assert_eq!(rev.device_id, "51F1");
+        assert_eq!(rev.family_name, "AX201 (SoF/HR2)");
+        assert_eq!(match_active(&base.to_ascii_lowercase()), Some(expected.clone()));
+        assert_eq!(match_active(&format!(r"{base}\3&1")), Some(expected));
+
+        for other in [
+            r"PCI\VEN_8086&DEV_51F1".to_string(),
+            format!(r"{base}0"),
+            base.replace("00748086", "00908086"),
+            base.replace("00748086", "00741028"),
+            r"PCI\VEN_8086&DEV_51F1\SUBSYS_00748086".to_string(),
+        ] {
+            let matched = match_active(&other).unwrap();
+            assert!(!is_ax201_sof_hr_51f1(&matched), "misclassified {other} as 51F1 SoF/HR2");
+            assert!(!is_ax201_sof_hr(&matched), "misclassified {other} as SoF/HR2");
+            assert_eq!(matched.family_name, "AX210 / AX211 / AX411");
+            assert_eq!(matched.capabilities, AdapterCapabilities::INTEL_DEFAULT);
+        }
+    }
+
+    #[test]
     fn separates_a840_ax211_from_be201() {
         for sub in ["0090", "0094", "0098", "009C", "009c"] {
             let id = format!(r"PCI\VEN_8086&DEV_A840&SUBSYS_{sub}8086&REV_10\3&11583659&1&A3");
@@ -1236,6 +1290,9 @@ mod tests {
             assert!(manual_profile(&id, "mt7925").is_none());
         }
         assert!(manual_profile(r"PCI\VEN_14C3&DEV_7925", "mt7927").is_none());
+
+        let m7920 = manual_profile(r"PCI\VEN_14C3&DEV_7920", "mt7922").unwrap();
+        assert_eq!(m7920.capabilities, AdapterCapabilities::MTK_ONDEMAND);
 
         // MT7921 on-demand downgrade when chosen via mt7922 model
         let m7961 = manual_profile(r"PCI\VEN_14C3&DEV_7961", "mt7922").unwrap();

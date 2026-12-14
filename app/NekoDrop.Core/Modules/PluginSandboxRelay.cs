@@ -28,6 +28,16 @@ public sealed partial class PluginBridgeEngine
             if (_dialogs.Enter(Environment.TickCount64) is { } wait) { Reply(seq, false, wait); return; }
             _dialogRun = _run;
         }
+        else if (name == "set_bar")
+        {
+            try { ModuleBar.Parse(args); }
+            catch (FormatException e) { Reply(seq, false, e.Message); return; }
+        }
+        else if (name == "set_menu")
+        {
+            try { ModuleMenu.Parse(args); }
+            catch (FormatException e) { Reply(seq, false, e.Message); return; }
+        }
         Call.Invoke(this, name, args, seq);
     }
 
@@ -75,6 +85,8 @@ public sealed partial class PluginBridgeEngine
         var settings = File.Exists(file) ? JsonSerializer.Deserialize<Settings>(File.ReadAllText(file)) ?? throw new InvalidDataException() : new Settings();
         if (manifest.Id != id || settings.PluginsOff.Contains(id)) return 2;
         var engine = new PluginBridgeEngine(manifest, dir);
+        // The daemon passes stderr on to engine.log.
+        engine.Log += Console.Error.WriteLine;
         engine.StartKey(settings);
         if (address.Length == 0 && !engine.RunsWithoutLan) return 2;
         if (engine.Launcher() is not { } launch) return 2;
@@ -86,6 +98,7 @@ public sealed partial class PluginBridgeEngine
         if (worker is null) return 1;
         var exit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         worker.Exited += () => exit.TrySetResult();
+        worker.Error += line => engine.Report(engine.LogLine(line));
         worker.Output += line =>
         {
             try

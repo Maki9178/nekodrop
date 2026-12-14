@@ -54,10 +54,29 @@ int main(int argc, char **argv) {
   static_assert(!cards::is_ax201_sof_hr2(0x7AF0, 0x00748086, 0x430, 0x1010a100));
   static_assert(!cards::is_ax201_sof_hr2(0x7AF0, 0x00908086, 0x430, 0x0010a100));
   static_assert(!cards::is_ax201_sof_hr2(0x43F0, 0x00748086, 0x354, 0x0010a100));
+  static_assert(cards::is_ax201_51f1_so_hr2(0x51F1, 0x00748086, 0x370, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_so_hr2(0x51F1, 0x00748086, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_so_hr2(0x7AF0, 0x00748086, 0x370, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_so_hr2(0x7A70, 0x00748086, 0x370, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_so_hr2(0x51F1, 0x00908086, 0x370, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_so_hr2(0x51F1, 0x00741028, 0x370, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_so_hr2(0x51F1, 0x00748086, 0x370, 0x0010d000));
+  static_assert(!cards::is_ax201_51f1_so_hr2(0x51F1, 0x00748086, 0x370, 0x1010a100));
+  static_assert(cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00748086, 0x370, 0x0010a100));
+  static_assert(cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00748086, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x7AF0, 0x00748086, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x7A70, 0x00748086, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00908086, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00741028, 0x430, 0x0010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00748086, 0x430, 0x0010d000));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00748086, 0x430, 0x1010a100));
+  static_assert(!cards::is_ax201_51f1_hr2_diag(0x51F1, 0x00748086, 0x440, 0x0010a100));
   static_assert(iwx_soc_ltr_flags(cards::kLtr200, true, 2) == 0x04);
+  static_assert(iwx_soc_ltr_flags(cards::kLtr2500, true, 2) == 0x08);
   static_assert(iwx_soc_ltr_flags(cards::kLtr200, true, 1) == 0);
   static_assert(iwx_soc_ltr_flags(cards::kLtr200, true, IWX_FW_CMD_VER_UNKNOWN) == 0);
   static_assert(iwx_soc_ltr_flags(cards::kLtr200, false, 2) == 0);
+  static_assert(iwx_soc_ltr_flags(cards::kLtr2500, false, 2) == 0);
   static_assert(iwx_soc_ltr_flags(IWX_SOC_FLAGS_LTR_APPLY_DELAY_2500, false, 2) == 0);
   if (iwx_pci_subsystem_id(L"PCI\\VEN_8086&DEV_7AF0&SUBSYS_00748086&REV_11\\3&1") != 0x00748086 ||
       iwx_pci_subsystem_id(L"PCI\\VEN_8086&DEV_7AF0&SUBSYS_00741028") != 0x00741028 ||
@@ -303,6 +322,36 @@ int main(int argc, char **argv) {
       failures++;
     }
   }
+  {
+    /* 8086:51F1&SUBSYS_00748086 HR2 keeps IMR / long-latency parameters and enables read-only diagnostics
+     * without affecting AX211 (GF), AX411 (GF4), or other 51F1 subsystems. */
+    for (const uint32_t rev : {0x370u, 0x430u}) {
+      const CardInfo c = cards::select(0x51F1, rev, 0x0010a100, 0x00748086);
+      const bool expect_so_hr2 = (rev == 0x370u);
+      const std::string expect_name =
+          expect_so_hr2 ? "Intel(R) Wi-Fi 6 AX201 (So/HR2)" : "Intel(R) Wi-Fi 6 AX203/AX201 (So)";
+      if (!c.known || c.firmware != "iwlwifi-so-a0-hr-b0-68.ucode" || !c.pnvm.empty() ||
+          !c.ax210 || !c.integrated || !c.imr || !c.low_latency_xtal ||
+          c.xtal_latency != 12000 || c.ltr_delay != cards::kLtr2500 ||
+          c.ax201_sof_hr2 || c.ax201_51f1_so_hr2 != expect_so_hr2 ||
+          c.name != expect_name || c.tested || !c.ax201_51f1_hr2_diag) {
+        std::printf("FAIL 51F1:00748086 HR2 (rev 0x%x) selection or transport parameters\n", rev);
+        failures++;
+      }
+    }
+    const CardInfo gf = cards::select(0x51F1, 0x370, 0x0010d000, 0x00908086);
+    const CardInfo gf4 = cards::select(0x51F1, 0x370, 0x1010d000, 0x00908086);
+    const CardInfo other_hr = cards::select(0x51F1, 0x430, 0x0010a100, 0x00741028);
+    if (!gf.known || gf.firmware != "iwlwifi-so-a0-gf-a0-68.ucode" ||
+        gf.pnvm != "iwlwifi-so-a0-gf-a0.pnvm" || gf.ax201_51f1_hr2_diag || gf.ax201_51f1_so_hr2 ||
+        !gf4.known || gf4.firmware != "iwlwifi-so-a0-gf4-a0-68.ucode" ||
+        gf4.pnvm != "iwlwifi-so-a0-gf4-a0.pnvm" || gf4.ax201_51f1_hr2_diag || gf4.ax201_51f1_so_hr2 ||
+        !other_hr.known || other_hr.firmware != "iwlwifi-so-a0-hr-b0-68.ucode" ||
+        other_hr.ax201_51f1_hr2_diag || other_hr.ax201_51f1_so_hr2) {
+      std::printf("FAIL 51F1 AX211/AX411 or non-00748086 HR2 isolation\n");
+      failures++;
+    }
+  }
   std::printf("info IWX_RX_DESC_SIZE_V1 = %zu, sizeof(iwx_context_info) = %zu, "
               "sizeof(iwx_mac_ctx_cmd) = %zu\n",
               (size_t)IWX_RX_DESC_SIZE_V1, sizeof(iwx_context_info), sizeof(iwx_mac_ctx_cmd));
@@ -534,6 +583,13 @@ int main(int argc, char **argv) {
       CHECK(!awdl::ba_tx_session_idle(false, 0, 0, 1000000, 500000, 3400000), "BA session kept 2.4 s after the last A-MPDU");
       CHECK(awdl::ba_tx_session_idle(false, 0, 0, 1000000, 500000, 3600000), "BA session ended 2.6 s after the last A-MPDU");
       CHECK(awdl::ba_tx_session_idle(false, 0, 0, 0, 500000, 3100000), "BA session with no A-MPDU ends 2.6 s after agreeing");
+      /* BE211 keeps the session through a back-to-back send; other cards do not. */
+      CHECK(!awdl::ba_tx_session_idle(false, 0, 0, 1000000, 500000, 4900000, awdl::kBzBaTxIdleEndUS),
+            "BE211 keeps BA through a 3.9 s gap between sends");
+      CHECK(!awdl::ba_tx_session_idle(false, 0, 0, 1000000, 500000, 7000000, awdl::kBzBaTxIdleEndUS),
+            "BE211 keeps BA 6 s after the last A-MPDU");
+      CHECK(awdl::ba_tx_session_idle(false, 0, 0, 1000000, 500000, 9200000, awdl::kBzBaTxIdleEndUS),
+            "BE211 ends BA 8.2 s after the last A-MPDU");
     }
     {
       /* --coex-plan (ForbiddenItlwm PR #30). */

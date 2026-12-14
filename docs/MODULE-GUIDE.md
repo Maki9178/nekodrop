@@ -55,7 +55,7 @@ Copy-Item rust/target/debug/examples/folder-drop.exe docs/plugins/folder-drop/ -
 }
 ```
 
-- `"api": 2` 必须写，商店只收 api 2。
+- `"api": 2` 或 `"api": 3` 必须写，商店只收 api 2 / 3（`api 3` 需 `"minNekodrop": "3.0.0"` 及以上，额外支持 `"kind": "integration"`、`capabilities` 与 `service-state` / `send-urls` / `network-events`）。
 - `category` 是 `protocol` 的模块会出现在「设置 → 互传与中继」里，和 Quick Share、LocalSend 放在一起，带开关和它自己的设置；其他分类的设置显示在「设置 → 插件」里它的条目下面。
 - 只申请你真正需要的权限，用户安装前会看到每一项：
 
@@ -73,6 +73,10 @@ Copy-Item rust/target/debug/examples/folder-drop.exe docs/plugins/folder-drop/ -
 | `local-apps` | 通过 `127.0.0.1` 连接这台电脑上的其他程序 |
 | `clipboard-read` | 读取剪贴板里的文字（`read_clipboard`） |
 | `dialog` | 弹出窗口：显示文字、最多三个按钮、一个输入框（`show_dialog`） |
+| `ui-bar` | 在主面板顶部显示状态与快捷操作条（`set_bar`，需 `api: 3`） |
+| `ui-menu` | 在托盘菜单（最多 3 项）和自身设备右键菜单（最多 4 项）中添加入口（`set_menu`，需 `api: 3`） |
+
+点击操作条按钮或菜单项时，nekodrop 会往 stdin 发 `{"do": "ui_action", "source": "bar"|"tray"|"peer", "id": "…"}`（设备菜单还带 `"peer"`），模块随即执行动作或弹 `show_dialog`。详见 [PLUGINS.md](PLUGINS.md#interactive-bar-and-menus)。
 
 `bluetooth`、`wifi`、`local-apps`、`clipboard-read` 需要 nekodrop 2.8.0，`dialog` 需要 2.8.6，清单里的 `minNekodrop` 要写到对应版本。除了收发文件、`lan` 和 `local-apps`，其余权限用户装完后都可以在「设置 → 插件」里逐项关掉，所以调用被拒绝时（`permission: …`）模块要能继续工作。
 
@@ -189,7 +193,7 @@ Copy [`docs/plugins/folder-drop`](plugins/folder-drop). It needs no network: sen
 
 ### 3. The manifest
 
-See the example in the Chinese section above or in [PLUGINS.md](PLUGINS.md#pluginjson). `"api": 2` is required for the store. A `protocol` module shows in **Settings → Sharing & relay** beside Quick Share and LocalSend, with its switch and settings; other categories show their settings under their entry in **Settings → Plugins**. Ask only for the permissions you need; users see each one before installing: `lan` (firewall rules for your ports), `send-files`, `receive-files`, `notify`, `open-url` (the user agrees each time), `clipboard` (nekodrop tells the user), `internet` (without it, the local network at most).
+See the example in the Chinese section above or in [PLUGINS.md](PLUGINS.md#pluginjson). `"api": 2` or `"api": 3` is required for the store (`api 3` needs `"minNekodrop": "3.0.0"` or later and adds `"kind": "integration"`, `capabilities`, and `service-state` / `send-urls` / `network-events`). A `protocol` module shows in **Settings → Sharing & relay** beside Quick Share and LocalSend, with its switch and settings; other categories show their settings under their entry in **Settings → Plugins**. Ask only for the permissions you need; users see each one before installing: `lan` (firewall rules for your ports), `send-files`, `receive-files`, `notify`, `open-url` (the user agrees each time), `clipboard` (nekodrop tells the user), `internet` (without it, the local network at most).
 
 **More permissions (nekodrop 2.8.0):** `bluetooth` (BLE scans and advertisements, GATT client and server, RFCOMM, all through nekodrop, so a module needs no Bluetooth library; [calls](PLUGINS.md#bluetooth)), `wifi`, `local-apps` (programs on this PC over `127.0.0.1`) and `clipboard-read`. Set `"minNekodrop": "2.8.0"`. From 2.8.6, `dialog` shows a window with your text, up to three buttons and a text box ([`show_dialog`](PLUGINS.md#dialogs)). Users can turn most permissions off later, so handle a refused call. Details: [PLUGINS.md](PLUGINS.md#permissions).
 
