@@ -98,3 +98,15 @@ ekodrop\service.json`, and restart the service; remove the setting and restart t
 Later versions use 20 MHz on channel 44 too, where the comparison above also stalled at 80 MHz (#478). Behavior on `8086:7A70` (`SUBSYS_00748086`) varies across laptops: starting with v3.1.4, when unset, `8086:7A70` starts at 80 MHz to preserve compatibility on machines that require it, and automatically switches to (and remembers) 20 MHz only if a 5 GHz TX stall occurs (`Ax201SofChannel149Test20MHz` still overrides both).
 
 做带宽对照时，先关闭高吞吐模式，并保持国家码、信道和联网模式不变。在日志中核对 `listening on channel 149 at 20 MHz` 或默认的 `80 MHz`；每轮至少观察 30 秒，只比较同一轮内 `rx:`、`tx:` 和 `peers` 的变化。不要给普通账户授予锁页权限。
+
+---
+
+## `8086:51F1 / SUBSYS_00748086`（So/HR2，实验性单机测试记录）
+
+部分基于 `8086:51F1`（`SUBSYS_00748086`）的 Intel Wi-Fi 6 AX201 模块并非 `0x43` SoF MAC，而是在硬件寄存器中报告 `CSR_HW_REV=0x00000370`（`So` MAC `0x37`，step 0）与 `CSR_HW_RF_ID=0x0010a100`（`HR2` 射频 `0x10a`，非 CDB）。与同 `51F1` ID 下的 AX211（`GF` `0x10d`）/ AX411（`GF4`）及第三方子系统不同，该子系统组合需要识别为 `So/HR2`（加载 `iwlwifi-so-a0-hr-b0-68.ucode`，不加载 PNVM），同时保留 `51F1` 自身的 `iwl_so_long_latency_imr_trans_cfg` 传输层参数（`xtal_latency=12000`、`ltr_delay=2`、`low_latency_xtal=1`、`imr=1`），并在 `SOC_CONFIGURATION v2` 中正确编码 `kLtr2500 << 2` 与低延迟晶振标志（`0x0000000a`）。
+
+在一台 Windows 11 电脑（仅连接有线网、按需模式、`highThroughput` 关闭、未启用用户态 Wi-Fi 站点）上的单机实测结果：
+
+- **信道 149 / 20 MHz 双向 AirDrop**：与一台 iPhone 完成双向验证——电脑 → iPhone 连续发送小文件（约 1.6–2.0 MB/s）及 64 MiB ZIP（约 7.7 秒，约 8.3 MB/s；`51,737 / 52,112` Block Ack 帧，最大聚帧 43，无 TX 停发）；iPhone → 电脑接收 PNG 与 21.6 MiB MP4（约 8.7 秒，文件 SHA-256 与 MP4 atom 结构校验完整）；停止接管后干净交还 Intel 原生驱动 `Netwtw14`。
+- **80 MHz 对照观察与未验证边界**：在信道 149 / 80 MHz（`Ax201SofChannel149Test20MHz: false`）空载观测中，AWDL 同步发送计数持续推进（38 秒内 `807/807`、96 秒内 `1,927/1,927` 完成，未出现 `7AF0` 的 TX 队列立即停发），但 **80 MHz 下的真实 AirDrop 发现与文件传输、用户态并发 Wi-Fi（Concurrent 站点关联路由器）以及多机型长期稳定性均尚未验证**。因此默认在 5 GHz（信道 44 / 149）保持保守的 **20 MHz** 策略，用户可通过 `"Ax201SofChannel149Test20MHz": false` 自行覆盖测试 80 MHz。
+
